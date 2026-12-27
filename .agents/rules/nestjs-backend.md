@@ -4,6 +4,7 @@
 
 ## Phân tách trách nhiệm
 
+- Tổ chức mỗi module theo cấu trúc Nest CLI: controller, service và module ở thư mục chức năng; đặt DTO class trong `dto/` và entity cần dùng trong `entities/`. Dùng `class-validator` và `ValidationPipe` để kiểm tra DTO, giữ lại repository riêng cho truy vấn Prisma.
 - DTO hoặc schema chỉ định nghĩa và kiểm tra dữ liệu vào; không chứa logic nghiệp vụ.
 - Controller hoặc message handler chỉ xử lý giao thức: nhận dữ liệu, gọi service và trả kết quả hoặc xác nhận message.
 - Service chứa quy tắc nghiệp vụ và điều phối luồng xử lý.

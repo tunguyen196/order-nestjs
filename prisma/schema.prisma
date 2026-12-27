@@ -43,6 +43,15 @@ model User {
   @@map("users")
 }
 
+/// Lưu mã token đã thu hồi đến khi token hết hạn.
+model RevokedAccessToken {
+  id        String   @id @db.VarChar(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamp(3)
+
+  @@index([expiresAt])
+  @@map("revoked_access_tokens")
+}
+
 /// Đơn hàng thuộc Order Service. Thông tin sản phẩm được lưu dạng snapshot
 /// để service không phụ thuộc trực tiếp vào cơ sở dữ liệu Product Service.
 model Order {

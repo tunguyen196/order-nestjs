@@ -28,6 +28,7 @@ processed_events (event Kafka đã được một consumer group xử lý)
 | `orders` | Trạng thái và tổng tiền của đơn hàng. |
 | `order_items` | Các dòng sản phẩm, đơn giá và thành tiền tại thời điểm đặt. |
 | `users` | Email đăng nhập duy nhất, mật khẩu đã băm, tên hiển thị, vai trò, trạng thái hoạt động và thời điểm đăng nhập gần nhất. |
+| `revoked_access_tokens` | Mã định danh và thời hạn của access token đã bị thu hồi khi đăng xuất. |
 | `outbox_events` | Event được tạo cùng transaction với dữ liệu nghiệp vụ và phát lên Kafka sau đó. |
 | `processed_events` | Khóa chống xử lý lặp theo cặp `eventId` và `consumerGroup`. |
 

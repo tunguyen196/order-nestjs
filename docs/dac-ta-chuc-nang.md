@@ -4,7 +4,7 @@
 
 Xây dựng ứng dụng giúp khách hàng đặt hàng và theo dõi kết quả, nhân viên quản lý sản phẩm, tồn kho và đơn hàng. Dự án cũng là môi trường thực hành tách service, giao tiếp bất đồng bộ qua Kafka và xử lý lỗi trong hệ thống phân tán.
 
-Đây là **đề xuất để thống nhất phạm vi**, chưa phải danh sách chức năng đã triển khai. Hiện repository mới có khung NestJS, schema và migration dự kiến; chưa có API đăng nhập hay xử lý đơn hàng. Các quyết định về ranh giới service, thanh toán và quy trình vận hành cần được xác nhận trước khi triển khai.
+Đây là **đề xuất để thống nhất phạm vi**, chưa phải danh sách chức năng đã triển khai. Hiện repository có khung NestJS, schema, migration và API đăng ký/đăng nhập; chưa có API xử lý đơn hàng. Các quyết định về ranh giới service, thanh toán và quy trình vận hành cần được xác nhận trước khi triển khai.
 
 ## Người sử dụng
 
@@ -88,7 +88,7 @@ Mỗi consumer ghi nhận `eventId` đã xử lý cùng transaction với thay �
 ## Cần thống nhất trước khi triển khai
 
 - Tài khoản thuộc service riêng ngay từ đầu hay dùng chung database Order trong MVP?
-- Khách hàng có tự đăng ký không? Ai được tạo hoặc thay đổi vai trò nhân viên?
+- Ai được tạo hoặc thay đổi vai trò nhân viên? Hiện khách hàng có thể tự đăng ký với vai trò `CUSTOMER`.
 - Khách hàng được hủy đơn ở trạng thái nào? Khi nào kho đã giữ được giải phóng?
 - Thông báo hiển thị trong ứng dụng hay gửi email? Có cần thanh toán hoặc giao hàng trong phiên bản đầu không?
 - Sản phẩm có nhiều biến thể, nhiều kho hoặc đơn vị tiền tệ ngoài VND không?
