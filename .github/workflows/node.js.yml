@@ -1,31 +1,68 @@
-# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
-
 name: Node.js CI
 
 on:
   push:
-    branches: [ "feature/config-db" ]
+    branches: [main]
   pull_request:
-    branches: [ "feature/config-db" ]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  kiem-tra:
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x, 22.x]
-        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
-
+    timeout-minutes: 15
+    env:
+      # Chỉ dùng để Prisma đọc config; validate/generate không kết nối database.
+      DATABASE_URL: mysql://localhost:3306/example
     steps:
-    - uses: actions/checkout@v4
-    - name: Use Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        cache: 'npm'
-    - run: npm ci
-    - run: npm run build --if-present
-    - run: npm test
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+      - name: Cài Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Cài dependencies
+        run: npm ci
+      - name: Kiểm tra schema và tạo Prisma Client
+        run: |
+          npx prisma validate --config prisma7.config.ts
+          npx prisma generate --config prisma7.config.ts
+      - name: Kiểm tra mã nguồn
+        run: npm run lint
+      - name: Chạy unit test
+        run: npm test
+      - name: Chạy kiểm thử HTTP
+        run: npm run test:e2e
+      - name: Biên dịch NestJS
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: kiem-tra
+    steps:
+      - name: Lấy mã nguồn
+        uses: actions/checkout@v4
+      - name: Tạo cấu hình thử nghiệm cho Compose
+        run: |
+          printf 'DATABASE_URL=mysql://localhost:3306/example\nJWT_SECRET=%s\n' "$(openssl rand -hex 32)" > .env.docker
+      - name: Build image ứng dụng và migration
+        run: docker compose build app migrate
+      - name: Kiểm tra container khởi động
+        run: |
+          docker compose up -d --no-build app
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs app
+          exit 1
+      - name: Dừng container kiểm thử
+        if: always()
+        run: docker compose down
