@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    env_file:
+      - .env.docker
+    ports:
+      - "3000:3000"
+
+  migrate:
+    profiles: ["tools"]
+    build:
+      context: .
+      target: migrate
+    env_file:
+      - .env.docker

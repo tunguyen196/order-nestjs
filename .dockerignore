@@ -1,0 +1,16 @@
+.git
+.github
+.agents
+.codex
+.aws
+actions-runner
+.env*
+node_modules
+dist
+build
+coverage
+src/generated/prisma
+*.log
+*.tsbuildinfo
+.vscode
+.idea
