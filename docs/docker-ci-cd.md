@@ -6,7 +6,7 @@
 - **CI** tự cài dependencies, kiểm tra mã, chạy test và thử build/chạy container mỗi khi có thay đổi trên GitHub.
 - **CD** đưa phiên bản đã kiểm tra tới nơi triển khai. Quy trình CD phụ thuộc registry, máy chủ và cách phát hành bạn chọn.
 
-Repository đã có Dockerfile, Docker Compose và GitHub Actions CI. CD **chưa được tự động triển khai**: phần dưới hướng dẫn bạn tự bổ sung và hiểu từng bước.
+Repository có Dockerfile, Docker Compose, GitHub Actions CI và job `deploy-local` để thử CD trên runner Windows của bạn. Job này chỉ chạy khi push hoặc merge vào `main` sau khi hai job CI thành công; runner và Docker Desktop cần đang chạy.
 
 ## 1. Chuẩn bị môi trường
 
@@ -54,11 +54,13 @@ File `.github/workflows/node.js.yml` tự chạy khi push lên `main`, khi tạo
 3. Khi bước trên thành công, tạo `.env.docker` thử nghiệm trên runner rồi dùng `docker compose build app migrate` để build cả hai image.
 4. Dùng `docker compose up -d --no-build app` để khởi chạy ứng dụng, kiểm tra `GET /` rồi dừng các container kiểm thử.
 
-URL database trong CI chỉ là placeholder để Prisma đọc cấu hình; kiểm thử HTTP hiện dùng repository giả lập. Kiểm tra container xác nhận ứng dụng khởi động, **không xác nhận kết nối MySQL hoặc migration**. Pipeline chưa publish image hay triển khai server.
+URL database trong CI chỉ là placeholder để Prisma đọc cấu hình; kiểm thử HTTP hiện dùng repository giả lập. Kiểm tra container xác nhận ứng dụng khởi động, **không xác nhận kết nối MySQL hoặc migration**. Sau CI, job `deploy-local` build và cập nhật container `order-nest` trên máy Windows có runner; không publish image lên registry.
+
+Runner cần đọc file `.env.docker` tại thư mục dự án `Desktop\New folder\order-nest` trong tài khoản Windows chạy runner. Job dùng file đó trong workspace của runner và kiểm tra `http://127.0.0.1:3000/`; nó không chạy migration hoặc rollback tự động. Nếu cổng 3000 đang do ứng dụng khác chiếm, cần giải phóng cổng trước khi deploy. Chỉ dùng self-hosted runner với code và người đóng góp đáng tin cậy: workflow có thể chạy lệnh trên máy runner.
 
 Đưa các file lên GitHub, mở **Actions → Node.js CI** và chọn lần chạy để xem log từng bước. Nếu workflow thất bại, mở bước màu đỏ để xem lỗi; sửa trên nhánh rồi push lại. Không thêm `.env` hoặc secret vào log.
 
-## 5. Tự xây dựng CD: publish image lên GHCR
+## 5. Tùy chọn: publish image lên GHCR
 
 GitHub Container Registry (GHCR) là nơi lưu image, ví dụ `ghcr.io/<owner>/<repository>:<commit-sha>`. Publish image chưa có nghĩa là ứng dụng đã được triển khai lên server.
 

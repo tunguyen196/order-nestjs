@@ -3,6 +3,7 @@
 .agents
 .codex
 .aws
+actions-runner
 .env*
 node_modules
 dist

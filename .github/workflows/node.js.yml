@@ -66,3 +66,46 @@ jobs:
       - name: Dừng container kiểm thử
         if: always()
         run: docker compose down
+
+  deploy-local:
+    # Chỉ triển khai code đã được push/merge lên main sau khi CI thành công.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [kiem-tra, docker]
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 30
+    concurrency:
+      group: order-nest-local-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Lấy phiên bản đã qua CI
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Chuẩn bị cấu hình Docker
+        shell: powershell
+        run: |
+          $source = Join-Path $env:USERPROFILE 'Desktop\New folder\order-nest\.env.docker'
+          $destination = Join-Path $env:GITHUB_WORKSPACE '.env.docker'
+          if (-not (Test-Path -LiteralPath $source)) {
+            throw 'Không tìm thấy .env.docker trong thư mục dự án trên máy runner.'
+          }
+          Copy-Item -LiteralPath $source -Destination $destination -Force
+
+      - name: Cập nhật container NestJS
+        shell: powershell
+        run: |
+          $dockerBin = Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\resources\bin'
+          $env:Path = "$dockerBin;$env:Path"
+          docker compose -p order-nest up -d --build app
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Không thể cập nhật container NestJS.'
+          }
+          $ready = $false
+          for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2
+              if ($response.StatusCode -eq 200) { $ready = $true; break }
+            } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $ready) { throw 'Container không phản hồi HTTP 200 sau khi triển khai.' }
